@@ -410,4 +410,5 @@ If credentials are missing, you'll receive a response like:
 | ------------ | ---------------------- | ----------------------------------------------------- |
 | `web_search` | `BRAVE_SEARCH_API_KEY` | [brave.com/search/api](https://brave.com/search/api/) |
 
-Note: The MCP server itself requires `ANTHROPIC_API_KEY` at startup for LLM operations.
+Note: The agent-builder MCP server does not require LLM credentials at startup.
+API keys are only needed when running agents/tests that invoke LLM providers.
