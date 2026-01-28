@@ -84,9 +84,21 @@ import pytest
 from exports.youtube_research import default_agent
 
 
+def _get_api_key():
+    return (
+        os.environ.get("OPENAI_API_KEY")
+        or os.environ.get("ANTHROPIC_API_KEY")
+        or os.environ.get("CEREBRAS_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+    )
+
+
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("MOCK_MODE"),
-    reason="API key required for real testing."
+    not _get_api_key() and not os.environ.get("MOCK_MODE"),
+    reason=(
+        "API key required for real testing. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+        "CEREBRAS_API_KEY, GROQ_API_KEY, or use MOCK_MODE=1."
+    ),
 )
 
 
@@ -146,9 +158,21 @@ import pytest
 from exports.youtube_research import default_agent
 
 
+def _get_api_key():
+    return (
+        os.environ.get("OPENAI_API_KEY")
+        or os.environ.get("ANTHROPIC_API_KEY")
+        or os.environ.get("CEREBRAS_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+    )
+
+
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("MOCK_MODE"),
-    reason="API key required for real testing."
+    not _get_api_key() and not os.environ.get("MOCK_MODE"),
+    reason=(
+        "API key required for real testing. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+        "CEREBRAS_API_KEY, GROQ_API_KEY, or use MOCK_MODE=1."
+    ),
 )
 
 

@@ -11,7 +11,7 @@ PYTEST_TEST_FILE_HEADER = '''"""
 
 {description}
 
-REQUIRES: API_KEY (OpenAI or Anthropic) for real testing.
+REQUIRES: LLM provider API key for real testing (OpenAI, Anthropic, Cerebras, Groq).
 """
 
 import os
@@ -20,8 +20,8 @@ from {agent_module} import default_agent
 
 
 def _get_api_key():
-    """Get API key from CredentialManager (Anthropic) or environment (Any)."""
-    # 1. Try CredentialManager for Anthropic (the only provider it currently supports)
+    """Get API key from CredentialManager (if configured) or environment."""
+    # 1. Try CredentialManager if available
     try:
         from aden_tools.credentials import CredentialManager
         creds = CredentialManager()
@@ -42,7 +42,10 @@ def _get_api_key():
 # Skip all tests if no API key and not in mock mode
 pytestmark = pytest.mark.skipif(
     not _get_api_key() and not os.environ.get("MOCK_MODE"),
-    reason="API key required. Please set OPENAI_API_KEY, ANTHROPIC_API_KEY, or use MOCK_MODE=1."
+    reason=(
+        "API key required. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+        "CEREBRAS_API_KEY, GROQ_API_KEY, or use MOCK_MODE=1."
+    )
 )
 '''
 
@@ -54,7 +57,7 @@ import pytest
 
 
 def _get_api_key():
-    """Get API key from CredentialManager (Anthropic) or environment (Any)."""
+    """Get API key from CredentialManager (if configured) or environment."""
     try:
         from aden_tools.credentials import CredentialManager
         creds = CredentialManager()
@@ -84,16 +87,18 @@ def check_api_key():
         if os.environ.get("MOCK_MODE"):
             print("\\n⚠️  Running in MOCK MODE - structure validation only")
             print("   This does NOT test LLM behavior or agent quality")
-            print("   Set OPENAI_API_KEY or ANTHROPIC_API_KEY for real testing\\n")
+            print(
+                "   Set a provider API key (OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+                "CEREBRAS_API_KEY, GROQ_API_KEY) for real testing\\n"
+            )
         else:
             pytest.fail(
                 "\\n❌ No API key found!\\n\\n"
                 "Real testing requires an API key. Choose one:\\n"
-                "1. Set OpenAI key:\\n"
+                "1. Set a provider API key:\\n"
                 "   export OPENAI_API_KEY='your-key-here'\\n"
-                "2. Set Anthropic key:\\n"
-                "   export ANTHROPIC_API_KEY='your-key-here'\\n"
-                "3. Run structure validation only:\\n"
+                "   # or ANTHROPIC_API_KEY / CEREBRAS_API_KEY / GROQ_API_KEY\\n"
+                "2. Run structure validation only:\\n"
                 "   MOCK_MODE=1 pytest exports/{agent_name}/tests/\\n\\n"
                 "Note: Mock mode does NOT validate agent behavior or quality."
             )

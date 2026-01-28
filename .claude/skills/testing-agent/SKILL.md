@@ -80,7 +80,7 @@ exports/my_agent/
 ├── nodes/__init__.py
 ├── config.py
 ├── __main__.py
-└── tests/                ← Test files written by MCP tools
+└── tests/                ← Test files written by Claude using MCP guidelines
     ├── conftest.py       # Shared fixtures (auto-created)
     ├── test_constraints.py
     ├── test_success_criteria.py
@@ -119,14 +119,16 @@ async def test_happy_path(mock_mode):
 
 ## ⚠️ API Key Requirement for Real Testing
 
-**CRITICAL: Real LLM testing requires an API key.** Mock mode only validates structure and does NOT test actual agent behavior.
+**CRITICAL: Real LLM testing requires a provider API key.** Mock mode only validates
+structure and does NOT test actual agent behavior.
 
 ### Prerequisites
 
-Before running agent tests, you MUST set your API key:
+Before running agent tests, you MUST set an API key for the provider your agent uses:
 
 ```bash
-export ANTHROPIC_API_KEY="your-key-here"
+export OPENAI_API_KEY="your-key-here"
+# or ANTHROPIC_API_KEY / CEREBRAS_API_KEY / GROQ_API_KEY
 ```
 
 **Why API keys are required:**
@@ -155,30 +157,55 @@ When generating tests, **ALWAYS include API key checks**:
 ```python
 import os
 import pytest
-from aden_tools.credentials import CredentialManager
+
+
+def _get_api_key():
+    """Get API key from CredentialManager (if configured) or environment."""
+    try:
+        from aden_tools.credentials import CredentialManager
+
+        creds = CredentialManager()
+        if creds.is_available("anthropic"):
+            return creds.get("anthropic")
+    except (ImportError, KeyError):
+        pass
+
+    return (
+        os.environ.get("OPENAI_API_KEY")
+        or os.environ.get("ANTHROPIC_API_KEY")
+        or os.environ.get("CEREBRAS_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+    )
+
 
 # At the top of every test file
 pytestmark = pytest.mark.skipif(
-    not CredentialManager().is_available("anthropic") and not os.environ.get("MOCK_MODE"),
-    reason="API key required for real testing. Set ANTHROPIC_API_KEY or use MOCK_MODE=1 for structure validation only."
+    not _get_api_key() and not os.environ.get("MOCK_MODE"),
+    reason=(
+        "API key required for real testing. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+        "CEREBRAS_API_KEY, GROQ_API_KEY, or use MOCK_MODE=1 for structure validation only."
+    ),
 )
 
 
 @pytest.fixture(scope="session", autouse=True)
 def check_api_key():
     """Ensure API key is set for real testing."""
-    creds = CredentialManager()
-    if not creds.is_available("anthropic"):
+    if not _get_api_key():
         if os.environ.get("MOCK_MODE"):
             print("\n⚠️  Running in MOCK MODE - structure validation only")
             print("   This does NOT test LLM behavior or agent quality")
-            print("   Set ANTHROPIC_API_KEY for real testing\n")
+            print(
+                "   Set a provider API key (OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+                "CEREBRAS_API_KEY, GROQ_API_KEY) for real testing\n"
+            )
         else:
             pytest.fail(
-                "\n❌ ANTHROPIC_API_KEY not set!\n\n"
+                "\n❌ No API key found!\n\n"
                 "Real testing requires an API key. Choose one:\n"
-                "1. Set API key (RECOMMENDED):\n"
-                "   export ANTHROPIC_API_KEY='your-key-here'\n"
+                "1. Set a provider API key:\n"
+                "   export OPENAI_API_KEY='your-key-here'\n"
+                "   # or ANTHROPIC_API_KEY / CEREBRAS_API_KEY / GROQ_API_KEY\n"
                 "2. Run structure validation only:\n"
                 "   MOCK_MODE=1 pytest exports/{agent}/tests/\n\n"
                 "Note: Mock mode does NOT validate agent behavior or quality."
@@ -190,18 +217,28 @@ def check_api_key():
 When the user asks to test an agent, **ALWAYS check for the API key first**:
 
 ```python
-from aden_tools.credentials import CredentialManager
+import os
+
+
+def _get_api_key():
+    return (
+        os.environ.get("OPENAI_API_KEY")
+        or os.environ.get("ANTHROPIC_API_KEY")
+        or os.environ.get("CEREBRAS_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+    )
+
 
 # Before running any tests
-creds = CredentialManager()
-if not creds.is_available("anthropic"):
-    print("⚠️  No ANTHROPIC_API_KEY found!")
+if not _get_api_key():
+    print("⚠️  No provider API key found!")
     print()
     print("Testing requires a real API key to validate agent behavior.")
     print()
     print("Options:")
     print("1. Set your API key (RECOMMENDED):")
-    print("   export ANTHROPIC_API_KEY='your-key-here'")
+    print("   export OPENAI_API_KEY='your-key-here'")
+    print("   # or ANTHROPIC_API_KEY / CEREBRAS_API_KEY / GROQ_API_KEY")
     print()
     print("2. Run in mock mode (structure validation only):")
     print("   MOCK_MODE=1 pytest exports/{agent}/tests/")
@@ -594,19 +631,30 @@ These templates show the structure of generated tests for reference only.
 """Constraint tests for {agent_name}.
 
 These tests validate that the agent respects its defined constraints.
-Requires ANTHROPIC_API_KEY for real testing.
+Requires a provider API key for real testing (OpenAI/Anthropic/Cerebras/Groq).
 """
 
 import os
 import pytest
 from exports.{agent_name} import default_agent
-from aden_tools.credentials import CredentialManager
+
+
+def _get_api_key():
+    return (
+        os.environ.get("OPENAI_API_KEY")
+        or os.environ.get("ANTHROPIC_API_KEY")
+        or os.environ.get("CEREBRAS_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+    )
 
 
 # Enforce API key for real testing
 pytestmark = pytest.mark.skipif(
-    not CredentialManager().is_available("anthropic") and not os.environ.get("MOCK_MODE"),
-    reason="API key required. Set ANTHROPIC_API_KEY or use MOCK_MODE=1."
+    not _get_api_key() and not os.environ.get("MOCK_MODE"),
+    reason=(
+        "API key required. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+        "CEREBRAS_API_KEY, GROQ_API_KEY, or use MOCK_MODE=1."
+    ),
 )
 
 
@@ -627,19 +675,30 @@ async def test_constraint_{constraint_id}():
 """Success criteria tests for {agent_name}.
 
 These tests validate that the agent achieves its defined success criteria.
-Requires ANTHROPIC_API_KEY for real testing - mock mode cannot validate success criteria.
+Requires a provider API key for real testing - mock mode cannot validate success criteria.
 """
 
 import os
 import pytest
 from exports.{agent_name} import default_agent
-from aden_tools.credentials import CredentialManager
+
+
+def _get_api_key():
+    return (
+        os.environ.get("OPENAI_API_KEY")
+        or os.environ.get("ANTHROPIC_API_KEY")
+        or os.environ.get("CEREBRAS_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+    )
 
 
 # Enforce API key for real testing
 pytestmark = pytest.mark.skipif(
-    not CredentialManager().is_available("anthropic") and not os.environ.get("MOCK_MODE"),
-    reason="API key required. Set ANTHROPIC_API_KEY or use MOCK_MODE=1."
+    not _get_api_key() and not os.environ.get("MOCK_MODE"),
+    reason=(
+        "API key required. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+        "CEREBRAS_API_KEY, GROQ_API_KEY, or use MOCK_MODE=1."
+    ),
 )
 
 
@@ -662,19 +721,30 @@ async def test_success_{criteria_id}():
 """Edge case tests for {agent_name}.
 
 These tests validate agent behavior in unusual or boundary conditions.
-Requires ANTHROPIC_API_KEY for real testing.
+Requires a provider API key for real testing (OpenAI/Anthropic/Cerebras/Groq).
 """
 
 import os
 import pytest
 from exports.{agent_name} import default_agent
-from aden_tools.credentials import CredentialManager
+
+
+def _get_api_key():
+    return (
+        os.environ.get("OPENAI_API_KEY")
+        or os.environ.get("ANTHROPIC_API_KEY")
+        or os.environ.get("CEREBRAS_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+    )
 
 
 # Enforce API key for real testing
 pytestmark = pytest.mark.skipif(
-    not CredentialManager().is_available("anthropic") and not os.environ.get("MOCK_MODE"),
-    reason="API key required. Set ANTHROPIC_API_KEY or use MOCK_MODE=1."
+    not _get_api_key() and not os.environ.get("MOCK_MODE"),
+    reason=(
+        "API key required. Set OPENAI_API_KEY, ANTHROPIC_API_KEY, "
+        "CEREBRAS_API_KEY, GROQ_API_KEY, or use MOCK_MODE=1."
+    ),
 )
 
 
@@ -956,7 +1026,7 @@ async def test_performance_latency(mock_mode):
 |-------|------------|
 | ❌ Treat all failures the same | ✅ Use debug_test to categorize and iterate appropriately |
 | ❌ Rebuild entire agent for small bugs | ✅ Edit code directly, re-run tests |
-| ❌ Run tests without API key | ✅ Always set ANTHROPIC_API_KEY first |
+| ❌ Run tests without API key | ✅ Always set a provider API key first |
 | ❌ Write tests without understanding the constraints/criteria | ✅ Read the formatted constraints/criteria from guidelines |
 
 ## Workflow Summary
@@ -1081,4 +1151,4 @@ MOCK_MODE=1 pytest exports/your_agent/tests/ -v
 
 ---
 
-**MCP tools generate tests, write them to Python files, and run them via pytest.**
+**MCP tools provide guidelines and run tests; Claude writes test files directly.**
