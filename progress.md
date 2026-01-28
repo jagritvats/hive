@@ -3,5 +3,5 @@
 - [x] Review issue and current implementation
 - [x] Update MCP testing templates and docs to be provider-agnostic
 - [x] Update testing skill docs/examples
-- [ ] Validate lint status
-- [ ] Commit and push changes
+- [x] Validate lint status
+- [x] Commit and push changes
